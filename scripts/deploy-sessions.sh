@@ -164,8 +164,15 @@ for i in $(seq 0 $((session_count - 1))); do
         fi
     fi
 
-    # Write prompt to temp file
-    prompt_file="/tmp/claude-deploy-prompt-${window_name}-$$.txt"
+    # Write prompt to temp file. mktemp picks an unpredictable name so other
+    # users on the host can't read or pre-create-symlink the path; chmod 600
+    # locks the prompt content (which can contain sensitive instructions).
+    # claude-launcher.sh removes the file as soon as it has read it.
+    prompt_file=$(mktemp "${TMPDIR:-/tmp}/claude-deploy-prompt.XXXXXX") || {
+        errors=$(echo "$errors" | jq --arg n "$window_name" '. + ["Failed to create prompt temp file for \($n)"]')
+        continue
+    }
+    chmod 600 "$prompt_file"
     printf '%s' "$prompt" > "$prompt_file"
 
     # Create window in current session and launch Claude

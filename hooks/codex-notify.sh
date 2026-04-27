@@ -10,6 +10,7 @@
 
 STATUS_DIR="$HOME/.cache/tmux-agent-status"
 mkdir -p "$STATUS_DIR"
+chmod 700 "$STATUS_DIR" 2>/dev/null || true
 
 TMUX_SESSION=$(tmux display-message -p '#{session_name}' 2>/dev/null)
 [ -z "$TMUX_SESSION" ] && exit 0

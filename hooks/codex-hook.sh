@@ -11,6 +11,9 @@ PARKED_DIR="$STATUS_DIR/parked"
 PANE_DIR="$STATUS_DIR/panes"
 REFRESH_FILE="$STATUS_DIR/.sidebar-refresh"
 mkdir -p "$STATUS_DIR" "$WAIT_DIR" "$PARKED_DIR" "$PANE_DIR"
+# Status files can leak agent activity; keep the cache tree user-only
+# regardless of the calling user's umask.
+chmod 700 "$STATUS_DIR" "$WAIT_DIR" "$PARKED_DIR" "$PANE_DIR" 2>/dev/null || true
 [ -f "$REFRESH_FILE" ] || : > "$REFRESH_FILE"
 
 # Drain the JSON payload from stdin so Codex can close the hook cleanly.

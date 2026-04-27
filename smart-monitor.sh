@@ -53,7 +53,7 @@ update_ssh_status() {
         local temp_file="$STATUS_DIR/.reachgpu-remote.status.tmp"
         local wait_file="$STATUS_DIR/wait/reachgpu.wait"
         local parked_file="$PARKED_DIR/reachgpu.parked"
-        if ssh -o ConnectTimeout=2 -o BatchMode=yes -o StrictHostKeyChecking=no -o LogLevel=QUIET \
+        if ssh -o ConnectTimeout=2 -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o LogLevel=QUIET \
             reachgpu "cat ~/.cache/tmux-agent-status/reachgpu.status 2>/dev/null || echo ''" \
             > "$temp_file" 2>/dev/null; then
             local remote_status=$(cat "$temp_file")
@@ -77,7 +77,7 @@ update_ssh_status() {
         local temp_file="$STATUS_DIR/.tig-remote.status.tmp"
         local wait_file="$STATUS_DIR/wait/tig.wait"
         local parked_file="$PARKED_DIR/tig.parked"
-        if ssh -o ConnectTimeout=2 -o BatchMode=yes -o StrictHostKeyChecking=no -o LogLevel=QUIET \
+        if ssh -o ConnectTimeout=2 -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o LogLevel=QUIET \
             nga100 "cat ~/.cache/tmux-agent-status/tig.status 2>/dev/null || echo ''" \
             > "$temp_file" 2>/dev/null; then
             local remote_status=$(cat "$temp_file")
@@ -101,7 +101,7 @@ update_ssh_status() {
         local temp_file="$STATUS_DIR/.l4-workstation-remote.status.tmp"
         local wait_file="$STATUS_DIR/wait/l4-workstation.wait"
         local parked_file="$PARKED_DIR/l4-workstation.parked"
-        if ssh -o ConnectTimeout=2 -o BatchMode=yes -o StrictHostKeyChecking=no -o LogLevel=QUIET \
+        if ssh -o ConnectTimeout=2 -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o LogLevel=QUIET \
             l4-workstation "cat ~/.cache/tmux-agent-status/l4-workstation.status 2>/dev/null || echo ''" \
             > "$temp_file" 2>/dev/null; then
             local remote_status=$(cat "$temp_file")

@@ -97,10 +97,15 @@ cancel_wait() {
 
 prompt_wait() {
     local sel_name="$1"
+    # Double `%` so tmux command-prompt doesn't treat it as a placeholder,
+    # then shell-quote so metacharacters in session names can't reach `sh -c`.
     local target_template="${sel_name//%/%%}"
+    local safe_target safe_script
+    printf -v safe_target '%q' "$target_template"
+    printf -v safe_script '%q' "$SCRIPT_DIR/wait-session-handler.sh"
 
     tmux command-prompt -p "Wait time in minutes:" \
-        "run-shell '$SCRIPT_DIR/wait-session-handler.sh \"$target_template\" %1'"
+        "run-shell '$safe_script $safe_target %1'"
 }
 
 main() {

@@ -14,6 +14,21 @@ SSH_HOST="$2"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+# Both arguments are interpolated into a generated shell script
+# (smart-monitor.sh) and a sed pattern that rewrites hooks/better-hook.sh.
+# Reject anything outside a conservative whitelist so a careless invocation
+# can't inject shell code into either file.
+if ! [[ "$SESSION_NAME" =~ ^[A-Za-z0-9_-]{1,64}$ ]]; then
+    echo "Invalid session name: must be 1-64 chars, [A-Za-z0-9_-]" >&2
+    exit 1
+fi
+# SSH host can be a hostname, an IPv4/IPv6 address, or a user@host alias —
+# allow letters, digits, dot, hyphen, underscore, colon (IPv6/port), '@'.
+if ! [[ "$SSH_HOST" =~ ^[A-Za-z0-9._:@-]{1,255}$ ]]; then
+    echo "Invalid ssh host: must match [A-Za-z0-9._:@-]{1,255}" >&2
+    exit 1
+fi
+
 echo "Setting up agent status tracking for: $SESSION_NAME -> $SSH_HOST"
 
 # 1. Get the remote hostname for mapping
@@ -21,6 +36,11 @@ echo "Getting remote hostname..."
 REMOTE_HOSTNAME=$(ssh "$SSH_HOST" "hostname -s" 2>/dev/null)
 if [ $? -ne 0 ]; then
     echo "Failed to connect to $SSH_HOST"
+    exit 1
+fi
+# REMOTE_HOSTNAME comes back from the remote side; treat it as untrusted input.
+if ! [[ "$REMOTE_HOSTNAME" =~ ^[A-Za-z0-9._-]{1,253}$ ]]; then
+    echo "Remote hostname not safe to embed (got: $REMOTE_HOSTNAME)" >&2
     exit 1
 fi
 echo "Remote hostname: $REMOTE_HOSTNAME"
@@ -85,7 +105,7 @@ CLAUDE_SETTINGS='{
   }
 }'
 
-ssh "$SSH_HOST" "echo '$CLAUDE_SETTINGS' > ~/.claude/settings.json"
+ssh "$SSH_HOST" "cat > ~/.claude/settings.json" <<< "$CLAUDE_SETTINGS"
 
 # 6. Add SSH session monitoring to smart-monitor.sh
 echo "Adding SSH session to local monitoring..."
@@ -96,7 +116,7 @@ if [ -f "$MONITOR_SCRIPT" ]; then
         # Add new session monitoring before the marker comment
         MONITOR_CODE="    # Update $SESSION_NAME status
     if tmux has-session -t $SESSION_NAME 2>/dev/null; then
-        ssh -o ConnectTimeout=2 -o BatchMode=yes -o StrictHostKeyChecking=no -o LogLevel=QUIET \\
+        ssh -o ConnectTimeout=2 -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o LogLevel=QUIET \\
             $SSH_HOST \"cat ~/.cache/tmux-agent-status/${SESSION_NAME}.status\" 2>/dev/null \\
             > \"\$STATUS_DIR/${SESSION_NAME}-remote.status\" 2>/dev/null || echo \"\" > \"\$STATUS_DIR/${SESSION_NAME}-remote.status\"
     fi

@@ -7,22 +7,29 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 STATUS_DIR="$HOME/.cache/tmux-agent-status"
 DAEMON_PID_FILE="$STATUS_DIR/smart-monitor.pid"
 MONITOR_PID_FILE="$STATUS_DIR/daemon-monitor.pid"
+MONITOR_LOCK_DIR="$STATUS_DIR/.daemon-monitor.lock"
 SMART_MONITOR="$SCRIPT_DIR/../smart-monitor.sh"
 
-# Check if we're already monitoring
+mkdir -p "$STATUS_DIR"
+
+# If a previous monitor is still alive, do nothing.
 if [ -f "$MONITOR_PID_FILE" ]; then
     monitor_pid=$(cat "$MONITOR_PID_FILE" 2>/dev/null)
     if [ -n "$monitor_pid" ] && kill -0 "$monitor_pid" 2>/dev/null; then
-        # Monitor is already running
         exit 0
-    else
-        # Remove stale PID file
-        rm -f "$MONITOR_PID_FILE"
     fi
+    # Stale PID — clean up so we can claim the lock below.
+    rm -rf "$MONITOR_LOCK_DIR"
+    rm -f "$MONITOR_PID_FILE"
 fi
+
+# `mkdir` is atomic on POSIX filesystems, so the loser of a race exits 0
+# without spawning a duplicate monitor.
+mkdir "$MONITOR_LOCK_DIR" 2>/dev/null || exit 0
 
 # Start monitoring in background
 (
+    trap 'rm -rf "$MONITOR_LOCK_DIR"; rm -f "$MONITOR_PID_FILE"' EXIT
     echo $$ > "$MONITOR_PID_FILE"
 
     while tmux list-sessions >/dev/null 2>&1; do
